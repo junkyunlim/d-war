@@ -30,7 +30,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Noto
 <canvas id="c"></canvas>
 <div class="ui">
   <div class="hud" id="hudL"></div><div class="hud" id="hudR"></div>
-  <div id="banner"></div><div id="sub"></div><div id="help"></div>
+  <div id="banner"></div><div id="sub"></div><div id="help"></div><div id="kdbg" style="position:fixed;right:1vw;bottom:1vh;font-size:1.8vh;opacity:.6"></div>
 </div>
 <div class="scr" id="sTitle"><div class="title">우리집 오비 대모험</div><div class="st">누가 먼저 꼭대기까지 갈까? 🏆</div><div class="row" id="accRow"></div></div>
 <div class="scr" id="sChar"><div class="big" id="charHead">캐릭터를 골라요!</div><div class="grid" id="grid"></div><div class="st" style="margin-top:3vh">◀ ▲ ▼ ▶ 고르기 · OK 출발!</div></div>
@@ -192,8 +192,9 @@ function overlap(b){return P.x+PW>b.minx&&P.x-PW<b.maxx&&P.z+PW>b.minz&&P.z-PW<b
 function solidOK(b){return b.type!=='kill'&&b.on;}
 function physics(dt){
   const now=performance.now();
-  for(const k of ['up','down','left','right']) if(KEY[k]&&now-KT[k]>800&&!KEY._pc)KEY[k]=0; // TV 키업 누락 대비
-  let ix=(KEY.right?1:0)-(KEY.left?1:0), iz=(KEY.down?1:0)-(KEY.up?1:0);
+  const A=k=>KEY[k]===1?(now-KT[k]<1500||KEY._pc):KEY[k]==='tap'&&now-KT[k]<560;
+  let ix=(A('right')?1:0)-(A('left')?1:0), iz=(A('down')?1:0)-(A('up')?1:0);
+  if(!ix&&!iz&&(Math.abs(GP.x)>0.25||Math.abs(GP.z)>0.25)){ix=GP.x;iz=GP.z;}
   const g=!!P.gr; if(g&&!P.wasG)P.hold=0; P.wasG=g;
   if(ix||iz){const k=Math.min(1,dt*(g?14:6)); if(g||ix)P.vx+=(ix*SPD-P.vx)*k; if(g||iz)P.vz+=(iz*SPD-P.vz)*k; P.hold=0.28;}
   else if(g){P.hold-=dt;if(P.hold<=0){const f=Math.exp(-dt*12);P.vx*=f;P.vz*=f;}}
@@ -252,7 +253,7 @@ function updPlayerMesh(dt,t){const m=P.mesh;if(!m)return; const sp=Math.hypot(P.
   P.shadow.visible=top>-99;P.shadow.position.set(P.x,top+0.02,P.z);const s=Math.max(0.3,1-(P.y-top)*0.08);P.shadow.scale.set(s,s,s);}
 function hud(){const a=ACC[acct];$('hudL').innerHTML=`${a.name} · ⏱ ${fmt(S.time)}`;$('hudR').innerHTML=`🪙 ${S.coins} &nbsp; 💥 ${S.deaths}<br><span style="font-size:2.4vh">🚩 ${P.cp}/${CPS.length-1}</span>`;}
 let last=performance.now(),T=0;
-function loop(now){requestAnimationFrame(loop);let dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;bgmTick();
+function loop(now){requestAnimationFrame(loop);pollPad();let dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;bgmTick();
   if(screen==='play'){ if(!S.win)S.time+=dt;
     let n=Math.ceil(dt/0.012),h=dt/n;for(let i=0;i<n;i++){updWorld(h,T-dt+h*(i+1));if(P.dead){P.dead-=h;if(P.dead<=0)respawn();}else physics(h);}
     updPlayerMesh(dt,T);updCam(dt);hud();}
@@ -281,13 +282,29 @@ function press(k){audio();
   if(screen==='play'){if(k==='ok'){jumpQ=0.15;}else if(k==='pause'||k==='back')goPause();else if(k==='cp'){if(!P.dead&&!S.win){respawn();}}}
 }
 const KMAP={37:'left',39:'right',38:'up',40:'down',65:'left',68:'right',87:'up',83:'down',13:'ok',32:'ok',19:'pause',415:'pause',10252:'pause',80:'pause',27:'back',10009:'back',8:'back',48:'pause',96:'pause',49:'cp',97:'cp'};
-addEventListener('keydown',e=>{const k=KMAP[e.keyCode];if(!k)return;e.preventDefault();if(e.keyCode===65||e.keyCode===68||e.keyCode===87||e.keyCode===83)KEY._pc=1;
+addEventListener('keydown',e=>{showKey(e.keyCode);const k=KMAP[e.keyCode];if(!k)return;e.preventDefault();if(e.keyCode===65||e.keyCode===68||e.keyCode===87||e.keyCode===83)KEY._pc=1;
   const mv=k==='up'||k==='down'||k==='left'||k==='right';
   if(screen==='play'&&mv){kdown(k);if(e.repeat)return;}
   if(e.repeat&&screen==='play')return; press(k);});
-addEventListener('keyup',e=>{const k=KMAP[e.keyCode];if(k)KEY[k]=0;});
+addEventListener('keyup',e=>{const k=KMAP[e.keyCode];if(!k)return; if(KEY[k]&&performance.now()-KT[k]<150&&!KEY._pc)KEY[k]='tap'; else KEY[k]=0;});
+/* 게임패드 (닌텐도 조이콘·프로콘·엑스박스 등) */
+const GP={x:0,z:0,prev:{},on:false};
+function pollPad(){ const pads=navigator.getGamepads?navigator.getGamepads():[]; let x=0,z=0,btn={},any=false;
+  for(const g of pads){ if(!g)continue; any=true;
+    for(let a=0;a+1<g.axes.length&&a<4;a+=2){const ax=g.axes[a],az=g.axes[a+1];if(Math.abs(ax)>Math.abs(x))x=ax;if(Math.abs(az)>Math.abs(z))z=az;}
+    g.buttons.forEach((b,i)=>{if(b&&(b.pressed||b.value>0.5))btn[i]=1;});
+    if(g.axes.length>9&&g.axes[9]>-1.1&&g.axes[9]<1.1&&Math.abs(g.axes[9])<=1&&g.mapping!=='standard'){const h=g.axes[9];if(h<-0.9){z=-1;}else if(h>-0.5&&h<-0.3){x=1;}else if(h>0.0&&h<0.2){z=1;}else if(h>0.6&&h<0.8){x=-1;}}}
+  if(any&&!GP.on){GP.on=true;say('🎮 게임패드 연결됨!','',1.5);}
+  if(btn[12])z=-1;if(btn[13])z=1;if(btn[14])x=-1;if(btn[15])x=1;
+  GP.x=Math.abs(x)>0.25?x:0;GP.z=Math.abs(z)>0.25?z:0;
+  const ed=(i)=>btn[i]&&!GP.prev[i];
+  if(ed(0)||ed(1)||ed(2)||ed(3))press('ok'); if(ed(9)||ed(8)||ed(16))press('pause');
+  if(screen!=='play'){const d=GP.z<-0.6?'up':GP.z>0.6?'down':GP.x<-0.6?'left':GP.x>0.6?'right':null; if(d&&d!==GP.last)press(d); GP.last=d;}
+  GP.prev=btn; }
+addEventListener('gamepadconnected',()=>{audio();});
 addEventListener('blur',()=>{for(const k in KEY)KEY[k]=0;});
 // 마우스/터치 (PC 테스트용)
 document.addEventListener('pointerdown',e=>{if(screen==='play')press('ok');else press('ok');});
+function showKey(c){const h=$('help');h.dataset.k='키 '+c;clearTimeout(showKey.t);h.setAttribute('data-k','키 '+c);$('kdbg').textContent='키 '+c;showKey.t=setTimeout(()=>$('kdbg').textContent='',1500);}
 goTitle();requestAnimationFrame(loop);
 </script></body></html>
