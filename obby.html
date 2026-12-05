@@ -123,7 +123,7 @@ function build(){
   checkpoint(0,0.8,-48,'점프 섬 통과');
   // 2. 움직이는 발판
   sign('② 움직이는 발판',0,5.5,-52,'#fb923c');
-  [[-54,2.5,2.8],[-60,3,2.4],[-66,3,2.0],[-72,2.5,2.4]].forEach(([z,amp,per],i)=>{box(0,0.8,z,3.6,3.6,COL.orange,'solid',{move:{ax:amp,per,ph:i*1.3}});coin(0,2.1,z);});
+  [[-54,1.5,3.0],[-60,1.8,2.8],[-66,1.8,2.6],[-72,1.5,2.8]].forEach(([z,amp,per],i)=>{box(0,0.8,z,3.6,3.6,COL.orange,'solid',{move:{ax:amp,per,ph:i*1.3}});coin(0,2.1,z);});
   box(0,0.8,-78,6,4,COL.gray);
   box(0,1.4,-84,3.4,3,COL.orange,'solid',{move:{ay:1.6,per:2.8,ph:0}}); box(0,2.4,-89,3.4,3,COL.orange,'solid',{move:{ax:2,per:2.4,ph:1}});
   checkpoint(0,2.4,-95,'움직이는 발판 통과');
@@ -133,20 +133,19 @@ function build(){
   [[0,-100],[1.5,-103],[3,-106],[1.5,-109],[0,-112],[-1.5,-115],[-3,-118]].forEach(([x,z],i)=>{box(x,2.2,z,2.4,2.2,COL.gray);if(i%2)coin(x,3.4,z);});
   checkpoint(-1.5,2.4,-122,'용암 통과');
   // 4. 빙글빙글 막대
-  sign('④ 빙글빙글 막대 (점프로 넘어요)',0,7.2,-125,'#a78bfa');
+  sign('④ 허들 점프!',0,7.2,-125,'#a78bfa');
   box(0,2.4,-138,8,24,COL.purple);
-  spinner(0,2.4,-131,7,1.5); spinner(0,2.4,-139,7,-1.9); spinner(0,2.4,-147,7,2.3);
-  coin(-2.5,3.6,-135);coin(2.5,3.6,-143);
-  checkpoint(0,2.4,-151.5,'막대 통과');
+  [-131,-137,-143,-148].forEach((z,i)=>{box(0,2.4+1.3,z,8,0.8,i%2?'#f8fafc':'#ef4444','solid',{h:1.3});coin(0,5.6,z);});
+  checkpoint(0,2.4,-151.5,'허들 통과');
   // 5. 사라지는 블록
   sign('⑤ 사라지는 유리 블록',0,7.2,-155,'#2dd4bf');
-  [[0,-157],[0,-161],[-1.5,-165],[-1.5,-169],[0,-173],[1.5,-177],[1.5,-181],[0,-185]].forEach(([x,z],i)=>{box(x,2.4+i*0.25,z,2.8,2.6,'#67e8f9','fade');if(i%3===1)coin(x,3.8+i*0.25,z);});
+  [[0,-157],[0,-161],[-1.5,-165],[-1.5,-169],[0,-173],[1.5,-177],[1.5,-181],[0,-185]].forEach(([x,z],i)=>{box(x,2.4+i*0.25,z,3.2,3,'#67e8f9','fade');if(i%3===1)coin(x,3.8+i*0.25,z);});
   checkpoint(0,4.6,-190,'유리 블록 통과');
   // 6. 그림 몬스터 길
   sign('⑥ 그림 몬스터 길 (머리를 밟아요!)',0,9,-193.5,'#f472b6');
   box(0,4.6,-212.5,10,42,COL.pink);
   const ids=BADS.slice().sort(()=>Math.random()-.5);
-  enemy(ids[0],-3.5,3.5,4.6,-199.5,2.0); enemy(ids[1],3.5,-3.5,4.6,-206.5,2.6); enemy(ids[2],-3.5,3.5,4.6,-213.5,3.0); enemy(ids[3],3.5,-3.5,4.6,-220.5,3.4); enemy(ids[4],-3.5,3.5,4.6,-227.5,3.8);
+  enemy(ids[0],-3.5,3.5,4.6,-201,1.6); enemy(ids[1],3.5,-3.5,4.6,-210,1.9); enemy(ids[2],-3.5,3.5,4.6,-219,2.2); enemy(ids[3],3.5,-3.5,4.6,-228,2.5);
   for(let i=0;i<5;i++)coin(i%2?3:-3,5.8,-203-i*7);
   checkpoint(0,4.6,-235,'몬스터 길 통과');
   // 7. 트램펄린
@@ -175,18 +174,19 @@ function build(){
 build();
 
 /* ---------- player ---------- */
-const PH=1.7,PW=0.38,GRAV=32,JUMP=11.5,SPD=7.5;
+const PH=1.7,PW=0.38,GRAV=30,JUMP=12,SPD=7.5,RUN=5.5,STEP=1.0;
 const P={x:0,y:0,z:2,vx:0,vy:0,vz:0,gr:null,coy:0,hold:0,cp:0,dead:0,mesh:null,shadow:null,t:0,face:1};
 P.shadow=new THREE.Mesh(new THREE.CircleGeometry(0.6,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.35,depthWrite:false}));P.shadow.rotation.x=-Math.PI/2;scene.add(P.shadow);
 function setHero(id){if(P.mesh)scene.remove(P.mesh);P.mesh=sprMesh(id,1.9);scene.add(P.mesh);}
 const KEY={},KT={};let jumpQ=0;
 function kdown(k){KEY[k]=1;KT[k]=performance.now();}
 const S={time:0,coins:0,deaths:0,run:false,win:false,cpShow:0};
-function respawn(){const c=CPS[P.cp];P.x=c.x;P.y=c.y+0.05;P.z=c.z;P.vx=P.vy=P.vz=0;P.gr=null;P.dead=0;P.mesh.visible=true;P.mesh.rotation.set(0,0,0);}
-function die(){ if(P.dead||S.win)return; P.dead=0.9;S.deaths++;SFX.die();say('앗!','체크포인트에서 다시 시작해요',0.9);}
+function respawn(){const c=CPS[P.cp];P.x=c.x;P.y=c.y+0.05;P.z=c.z;P.vx=P.vy=P.vz=0;P.gr=null;P.dead=0;P.wait=true;jumpQ=0;P.stun=0;SOL.forEach(b=>{if(b.type==='fade'){b.on=true;b.ft=0;b.m.visible=true;}});P.mesh.visible=true;P.mesh.rotation.set(0,0,0);}
+function bump(){ if(P.stun>0||P.dead||S.win)return; P.stun=0.55;P.vz=7;P.vx*=0.3;P.vy=7;P.gr=null;tone(150,0.25,'square',0.25,0,70);say('쿵!','',0.6);}
+function die(){ if(P.dead||S.win)return; P.dead=0.9;S.deaths++;SFX.die();say('앗!','OK를 누르면 다시 출발',1.2);}
 function say(a,b,d){$('banner').textContent=a;$('sub').textContent=b||'';$('banner').style.opacity=1;$('sub').style.opacity=b?1:0;clearTimeout(say.t);say.t=setTimeout(()=>{$('banner').style.opacity=0;$('sub').style.opacity=0;},(d||1.4)*1000);}
 function newRun(){P.cp=0;S.time=0;S.coins=0;S.deaths=0;S.win=false;COIN.forEach(c=>{c.taken=false;c.m.visible=true;});ENE.forEach(e=>{e.dead=0;e.m.visible=true;e.m.scale.set(1,1,1);});
-  SOL.forEach(b=>{if(b.type==='fade'){b.on=true;b.ft=0;b.m.visible=true;}});respawn();camSnap=true;S.run=true;say('출발!','▲ 앞으로 · OK 점프!',1.6);SFX.go();}
+  SOL.forEach(b=>{if(b.type==='fade'){b.on=true;b.ft=0;b.m.visible=true;}});respawn();camSnap=true;S.run=true;say('준비!','OK를 누르면 출발 · 달리다가 OK = 점프',2.5);}
 
 function overlap(b){return P.x+PW>b.minx&&P.x-PW<b.maxx&&P.z+PW>b.minz&&P.z-PW<b.maxz&&P.y+PH>b.miny&&P.y<b.maxy;}
 function solidOK(b){return b.type!=='kill'&&b.on;}
@@ -195,23 +195,30 @@ function physics(dt){
   const A=k=>KEY[k]===1?(now-KT[k]<1500||KEY._pc):KEY[k]==='tap'&&now-KT[k]<560;
   let ix=(A('right')?1:0)-(A('left')?1:0), iz=(A('down')?1:0)-(A('up')?1:0);
   if(!ix&&!iz&&(Math.abs(GP.x)>0.25||Math.abs(GP.z)>0.25)){ix=GP.x;iz=GP.z;}
-  const g=!!P.gr; if(g&&!P.wasG)P.hold=0; P.wasG=g;
-  if(ix||iz){const k=Math.min(1,dt*(g?14:6)); if(g||ix)P.vx+=(ix*SPD-P.vx)*k; if(g||iz)P.vz+=(iz*SPD-P.vz)*k; P.hold=0.28;}
-  else if(g){P.hold-=dt;if(P.hold<=0){const f=Math.exp(-dt*12);P.vx*=f;P.vz*=f;}}
-  if(g)P.coy=0.12;else P.coy-=dt;
+  const g=!!P.gr; P.wasG=g;
+  if(P.stun>0)P.stun-=dt;
+  else if(P.wait){const f=Math.exp(-dt*14);P.vx*=f;P.vz*=f;}
+  else { // 자동 달리기: 앞으로 달리고 좌우는 다음 발판 쪽으로 자동 조종
+    const tvz=iz>0?0:-RUN, tvx=ix?ix*SPD*0.8:Math.max(-6,Math.min(6,(steerX()-P.x)*5));
+    const k=Math.min(1,dt*(g?10:6)); P.vx+=(tvx-P.vx)*k; P.vz+=(tvz-P.vz)*k; }
+  if(g)P.coy=0.15;else P.coy-=dt;
   if(jumpQ>0){jumpQ-=dt; if(P.coy>0){P.vy=JUMP;P.coy=0;jumpQ=0;P.gr=null;SFX.jump();}}
   P.vy=Math.max(-40,P.vy-GRAV*dt);
   // 이동 발판 탑승
   if(P.gr&&P.gr.dx!==undefined){P.x+=P.gr.dx;P.z+=P.gr.dz;P.y+=P.gr.dy;}
   const px=P.x,pz=P.z,py=P.y;
-  P.x+=P.vx*dt; for(const b of SOL)if(solidOK(b)&&overlap(b)){if(px<=b.minx-PW+0.001)P.x=b.minx-PW;else if(px>=b.maxx+PW-0.001)P.x=b.maxx+PW;else continue;P.vx=0;}
-  P.z+=P.vz*dt; for(const b of SOL)if(solidOK(b)&&overlap(b)){if(pz<=b.minz-PW+0.001)P.z=b.minz-PW;else if(pz>=b.maxz+PW-0.001)P.z=b.maxz+PW;else continue;P.vz=0;}
+  P.x+=P.vx*dt; for(const b of SOL)if(solidOK(b)&&overlap(b)){if(b.maxy-P.y<=STEP&&P.vy<=4){P.y=b.maxy;P.vy=0;continue;} if(px<=b.minx-PW+0.001)P.x=b.minx-PW;else if(px>=b.maxx+PW-0.001)P.x=b.maxx+PW;else continue;P.vx=0;}
+  P.z+=P.vz*dt; for(const b of SOL)if(solidOK(b)&&overlap(b)){if(b.maxy-P.y<=STEP&&P.vy<=4){P.y=b.maxy;P.vy=0;continue;} if(pz<=b.minz-PW+0.001)P.z=b.minz-PW;else if(pz>=b.maxz+PW-0.001)P.z=b.maxz+PW;else continue;P.vz=0;}
   P.y+=P.vy*dt; P.gr=null;
   for(const b of SOL){ if(!overlap(b))continue;
     if(b.type==='kill'){die();return;} if(!b.on)continue;
     if(P.vy<=0&&py>=b.maxy-0.25){P.y=b.maxy;P.vy=0;P.gr=b;land(b);} else if(P.vy>0&&py+PH<=b.miny+0.1){P.y=b.miny-PH;P.vy=0;} }
   if(P.y<CPS[P.cp].y-12)die();
 }
+function steerX(){let best=null,bd=1e9;const look=P.z-1.6;
+  for(const b of SOL){ if(!b.on||b.type==='kill')continue; if(b.maxz<P.z-7||b.minz>P.z+0.3)continue; if(b.maxy>P.y+3.2||b.maxy<P.y-4)continue;
+    const dz=look>b.maxz?look-b.maxz:look<b.minz?b.minz-look:0; const sc=dz*3+Math.abs((b.minx+b.maxx)/2-P.x)*0.2; if(sc<bd){bd=sc;best=b;}}
+  return best?(best.minx+best.maxx)/2:P.x;}
 function land(b){ if(b.type==='bounce'){P.vy=19;P.vx*=0.3;P.vz*=0.3;P.gr=null;SFX.boing();b.m.scale.y=0.6;}
   else if(b.type==='fade'&&!b.ft)b.ft=0.001;
   else if(b.type==='cp'&&b.cp>P.cp){P.cp=b.cp;SFX.cp();say('🚩 체크포인트!',b.name,1.4);b.flag.material.color.set('#22c55e');}
@@ -223,13 +230,13 @@ function updWorld(dt,t){
     if(b.type==='kill'){b.m.material.map.offset.x=t*0.05;b.m.material.map.offset.y=t*0.08;} }
   for(const s of SPIN){s.a+=s.spd*dt;s.g.rotation.y=s.a; if(P.dead||S.win)continue;
     if(P.y<s.y+0.25&&P.y+PH>s.y-0.25){const dx=Math.cos(s.a),dz=-Math.sin(s.a),rx=P.x-s.x,rz=P.z-s.z,proj=Math.max(-s.len/2,Math.min(s.len/2,rx*dx+rz*dz));
-      if(Math.hypot(rx-proj*dx,rz-proj*dz)<PW+0.25)die();}}
+      if(Math.hypot(rx-proj*dx,rz-proj*dz)<PW+0.25)bump();}}
   for(const e of ENE){ if(e.dead){e.dead+=dt;e.m.scale.y=Math.max(0.05,1-e.dead*4);e.m.position.y=e.y+e.h*0.5*e.m.scale.y;if(e.dead>0.6)e.m.visible=false;continue;}
     e.x+=e.dir*e.spd*dt; const lo=Math.min(e.x0,e.x1),hi=Math.max(e.x0,e.x1); if(e.x>hi){e.x=hi;e.dir=-1;}if(e.x<lo){e.x=lo;e.dir=1;}
     e.m.position.set(e.x,e.y+e.h/2+Math.abs(Math.sin(t*8+e.z))*0.15,e.z);e.m.scale.x=e.dir>0?1:-1;
     if(P.dead||S.win)continue;
-    if(Math.abs(P.x-e.x)<PW+e.w/2&&Math.abs(P.z-e.z)<PW+0.5&&P.y<e.y+e.h&&P.y+PH>e.y){
-      if(P.vy<0&&P.y>e.y+e.h*0.45){e.dead=0.001;P.vy=12;SFX.stomp();S.coins+=3;say('밟았다! +3','',0.8);} else die();}}
+    if(Math.abs(P.x-e.x)<PW+e.w*0.4&&Math.abs(P.z-e.z)<PW+0.35&&P.y<e.y+e.h&&P.y+PH>e.y){
+      if(P.vy<0&&P.y>e.y+e.h*0.45){e.dead=0.001;P.vy=12;SFX.stomp();S.coins+=3;say('밟았다! +3','',0.8);} else bump();}}
   for(const c of COIN){if(c.taken)continue;c.m.rotation.z=t*3;if(Math.abs(P.x-c.x)<0.9&&Math.abs(P.z-c.z)<0.9&&Math.abs(P.y+0.9-c.y)<1.2){c.taken=true;c.m.visible=false;S.coins++;SFX.coin();}}
   for(const d of DECO){if(d.spin)d.m.rotation.y=t;if(d.bob)d.m.position.y=d.bob+Math.sin(t*2)*0.3;if(d.cloud)d.m.position.x+=Math.sin(t*0.1+d.cloud)*0.01;}
   for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;f.m.position.x+=f.vx*dt;f.m.position.y+=f.vy*dt;f.m.position.z+=f.vz*dt;f.vy-=12*dt;f.m.rotation.x+=dt*6;f.m.rotation.y+=dt*5;if(f.t>3){scene.remove(f.m);FX.splice(i,1);}}
@@ -261,7 +268,7 @@ function loop(now){requestAnimationFrame(loop);pollPad();let dt=Math.min(0.05,(n
   R.render(scene,cam);}
 
 /* ---------- screens ---------- */
-function show(id){['sTitle','sChar','sPause','sWin'].forEach(s=>$(s).classList.toggle('on',s===id));const on=!id;['hudL','hudR'].forEach(h=>$(h).style.display=on?'block':'none');$('help').textContent=on?'▲▼◀▶ 이동 · OK 점프 · ⏯/0 멈춤 · 1 체크포인트로':'';}
+function show(id){['sTitle','sChar','sPause','sWin'].forEach(s=>$(s).classList.toggle('on',s===id));const on=!id;['hudL','hudR'].forEach(h=>$(h).style.display=on?'block':'none');$('help').textContent=on?'자동으로 달려요 · OK = 점프 · ⏯/0 멈춤':'';}
 function goTitle(){screen='title';sel=acct;const r=$('accRow');r.innerHTML='';ACC.forEach((a,i)=>{const b=LS.get('obby_best_'+a.id,null);r.innerHTML+=`<div class="btn ${i===sel?'sel':''}">${a.name}<small>${b?'최고 기록 '+fmt(b.time):'아직 기록 없음'}</small></div>`;});show('sTitle');}
 function goChar(){screen='char';const h=LS.get('obby_hero_'+ACC[acct].id,ACC[acct].hero);sel=Math.max(0,HEROES.findIndex(x=>x[0]===h));$('charHead').textContent=ACC[acct].name+', 캐릭터를 골라요!';
   const g=$('grid');g.innerHTML='';HEROES.forEach(([id,n],i)=>{g.innerHTML+=`<div class="cell ${i===sel?'sel':''}"><img src="${SPR[id]}"><b>${n}</b></div>`;});show('sChar');}
@@ -279,7 +286,7 @@ function press(k){audio();
     else if(k==='ok'){if(sel===0){screen='play';show(null);}else if(sel===1){screen='play';show(null);respawn();}else if(sel===2){screen='play';show(null);newRun();}else if(sel===3){music=!music;LS.set('obby_music',music);if(MG)MG.gain.value=music?0.10:0;drawPause();}else goTitle();return;}
     SFX.sel();drawPause();return;}
   if(screen==='win'){if(k==='left'||k==='right'){sel=1-sel;SFX.sel();upSel('winRow');}else if(k==='ok'){if(sel===0){screen='play';show(null);newRun();}else goTitle();}return;}
-  if(screen==='play'){if(k==='ok'){jumpQ=0.15;}else if(k==='pause'||k==='back')goPause();else if(k==='cp'){if(!P.dead&&!S.win){respawn();}}}
+  if(screen==='play'){if(k==='ok'){if(P.dead)return; if(P.wait){P.wait=false;SFX.go();say('출발!','',0.8);}else jumpQ=0.25;}else if(k==='pause'||k==='back')goPause();else if(k==='cp'){if(!P.dead&&!S.win){respawn();}}}
 }
 const KMAP={37:'left',39:'right',38:'up',40:'down',65:'left',68:'right',87:'up',83:'down',13:'ok',32:'ok',19:'pause',415:'pause',10252:'pause',80:'pause',27:'back',10009:'back',8:'back',48:'pause',96:'pause',49:'cp',97:'cp'};
 addEventListener('keydown',e=>{showKey(e.keyCode);const k=KMAP[e.keyCode];if(!k)return;e.preventDefault();if(e.keyCode===65||e.keyCode===68||e.keyCode===87||e.keyCode===83)KEY._pc=1;
