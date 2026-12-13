@@ -361,8 +361,8 @@ function beep(f=440,d=0.08,type='square',v=0.05){
 let S;
 const STAGES=[
   {name:'1단계 · 학교 운동장',  castle:5500, spawn:2.7, power:2.02, bosses:[[0.6,'BOSS']], bg:['#ffcf8a','#ffeccc'], ground:'#c9a66b'},
-  {name:'2단계 · 끝없는 모래사막', castle:8800, spawn:2.34, power:2.8, bosses:[[0.75,'BOSS'],[0.45,'BOSS2',0.6],[0.2,'BOSS6',0.5]], bg:['#f59e0b','#fde68a'], ground:'#d4a056', desert:true},
-  {name:'3단계 · 불타는 화산',  castle:14300, spawn:1.8, power:3.58, bosses:[[0.85,'BOSS2'],[0.6,'BOSS6',0.8],[0.35,'BOSS3'],[0.15,'BOSS5',0.4]], bg:['#3b0a0a','#c2410c'], ground:'#451a03', lava:true},
+  {name:'2단계 · 끝없는 모래사막', castle:8800, spawn:2.34, power:2.8, bosses:[[0.75,'BOSS'],[0.45,'BOSS2',0.6],[0.2,'BOSS6',0.5],[0.07,'BOSS8',0.15]], bg:['#f59e0b','#fde68a'], ground:'#d4a056', desert:true},
+  {name:'3단계 · 불타는 화산',  castle:14300, spawn:1.8, power:3.58, bosses:[[0.85,'BOSS2'],[0.6,'BOSS6',0.8],[0.35,'BOSS3'],[0.15,'BOSS5',0.4],[0.06,'BOSS8',0.25]], bg:['#3b0a0a','#c2410c'], ground:'#451a03', lava:true},
   {name:'4단계 · 어둠의 차원',  castle:19800, spawn:1.53, power:4.14, bosses:[[0.9,'BOSS2'],[0.7,'BOSS3'],[0.5,'BOSS4'],[0.3,'BOSS7',0.45],[0.1,'BOSS8',0.4]], bg:['#05010f','#3b0764'], ground:'#1e1b2e', dark:true},
   {name:'5단계 · 깊은 바닷속',  castle:26400, spawn:1.44, power:4.48, bosses:[[0.9,'BOSS4',0.6],[0.68,'BOSS3',0.8],[0.45,'BOSS5',0.8],[0.25,'BOSS7'],[0.08,'BOSS8']], bg:['#0b3a6e','#38bdf8'], ground:'#d6c08a', sea:true},
 ];
@@ -799,7 +799,7 @@ function update(dt){
   S.bossN=S.bossN||0;
   while(S.bossN<S.st.bosses.length&&S.enHP<S.enMax*S.st.bosses[S.bossN][0]){
     const key=S.st.bosses[S.bossN][1],B={BOSS,BOSS2,BOSS3,BOSS4,BOSS5,BOSS6,BOSS7,BOSS8}[key],an=BOSS_ANN[key]; S.bossN++;
-    spawn(B,-1); const BU=S.units[S.units.length-1]; startCut(B); if(B.escort){const k=BU;B.escort.forEach((g,j)=>{spawn(GUARDS[g],-1);const u=S.units[S.units.length-1];u.x=k.x-160-j*110;u.z=j?25:-15;});} {const sc=S.st.bosses[S.bossN-1][2]; if(sc){const u=BU;u.hp*=sc;u.max*=sc;}} S.shake=0.8+an[2].length*0.3; if(B.final)flashT=0.6;
+    spawn(B,-1); const BU=S.units[S.units.length-1]; startCut(B); if(B.escort){const k=BU;B.escort.forEach((g,j)=>{spawn(GUARDS[g],-1);const u=S.units[S.units.length-1];u.x=k.x-160-j*110;u.z=j?25:-15;const gs=S.st.bosses[S.bossN-1][2];if(gs){u.hp*=Math.max(0.35,gs);u.max*=Math.max(0.35,gs);}});} {const sc=S.st.bosses[S.bossN-1][2]; if(sc){const u=BU;u.hp*=sc;u.max*=sc;}} S.shake=0.8+an[2].length*0.3; if(B.final)flashT=0.6;
     an[2].forEach((f,i)=>setTimeout(()=>beep(f,0.9,'sawtooth',0.12),i*320));
     S.fx.push({type:'text',x:W/2,y:260,s:an[0]+(S.bossN>1?`  (${S.bossN}/${S.st.bosses.length})`:''),t:0,col:an[1],big:true});
     if(B.final)S.fx.push({type:'text',x:W/2,y:380,s:'이 보스를 쓰러뜨려야 성이 무너져요!',t:-0.6,col:'#fff',big:true});
